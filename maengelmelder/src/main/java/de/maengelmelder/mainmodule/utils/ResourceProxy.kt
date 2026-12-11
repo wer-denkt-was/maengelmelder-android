@@ -6,6 +6,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
+import android.location.Location
 import android.graphics.*
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -22,6 +23,8 @@ import android.util.Log
 import android.util.TypedValue
 import androidx.annotation.NonNull
 import androidx.preference.PreferenceManager
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import com.google.android.gms.maps.model.LatLng
 import de.maengelmelder.mainmodule.BuildConfig
 import de.maengelmelder.mainmodule.MMConstants
@@ -554,22 +557,39 @@ internal object ResourceProxy {
         }
 
         if (selectedType > 0L) {
-            // retrieve system/domain and launch message creation if the given selectedType is valid
-            DomainUtil.isMessageCategoryAvailable(c, lat, lon, selectedType, forceType) { category, failedToRetrieve ->
-                if (category == null) {
-                    // Typeid is not found in any domain queried by the location
-                    onDone.invoke(false, null, c.getString(R.string.deeplink_err_type_not_found))
-                } else {
-                    // Category is valid. Launch message creation activity with the correct params
-                    val param = BrowsableQueryParam().apply {
-                        this.category = category
-                        this.lat = selectedLL.latitude
-                        this.lon = selectedLL.longitude
-                        this.attributeValues = (param["attribute_values"] as HashMap<String, Any?>)
-                        this.forceLocation = forceLocation
-                        this.forceType = forceType
+            // Without a position in the link, the system (e.g. an external one like sags-doch.de)
+            // is looked up at the current position of the device, as on iOS
+            withLookupPosition(c, locationAvailable, lat, lon) { lookupLat, lookupLon ->
+                // retrieve system/domain and launch message creation if the given selectedType is valid
+                DomainUtil.isMessageCategoryAvailable(c, lookupLat, lookupLon, selectedType, forceType) { category, failedToRetrieve ->
+                    if (category == null && !locationAvailable) {
+                        // Without a position in the link (e.g. no location permission), the category may
+                        // just not be found at the position used. As on iOS, the message is created
+                        // without it and the category is chosen by the user
+                        val param = BrowsableQueryParam().apply {
+                            this.category = null
+                            this.lat = selectedLL.latitude
+                            this.lon = selectedLL.longitude
+                            this.attributeValues = (param["attribute_values"] as HashMap<String, Any?>)
+                            this.forceLocation = forceLocation
+                            this.forceType = false
+                        }
+                        onDone.invoke(true, param, "")
+                    } else if (category == null) {
+                        // Typeid is not found in any domain queried by the location
+                        onDone.invoke(false, null, c.getString(R.string.deeplink_err_type_not_found))
+                    } else {
+                        // Category is valid. Launch message creation activity with the correct params
+                        val param = BrowsableQueryParam().apply {
+                            this.category = category
+                            this.lat = selectedLL.latitude
+                            this.lon = selectedLL.longitude
+                            this.attributeValues = (param["attribute_values"] as HashMap<String, Any?>)
+                            this.forceLocation = forceLocation
+                            this.forceType = forceType
+                        }
+                        onDone.invoke(true, param, "")
                     }
-                    onDone.invoke(true, param, "")
                 }
             }
         } else {
@@ -582,6 +602,44 @@ internal object ResourceProxy {
                 this.attributeValues = (param["attribute_values"] as HashMap<String, Any?>)
             }
             onDone.invoke(true, param, "")
+        }
+    }
+
+    /**
+     * Calls [onPosition] with the position of the link or, if it has none, with the current position
+     * of the device (last known, otherwise a fresh one). Falls back to the position of the link (0, 0)
+     * without location permission or if no position can be determined
+     */
+    @SuppressLint("MissingPermission")
+    private fun withLookupPosition(c: Context, locationAvailable: Boolean, lat: Double, lon: Double,
+                                   onPosition: (Double, Double) -> Unit) {
+        val hasPermission = ActivityUtil.isPermissionGranted(c, android.Manifest.permission.ACCESS_FINE_LOCATION)
+                || ActivityUtil.isPermissionGranted(c, android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (locationAvailable || !hasPermission) {
+            onPosition(lat, lon)
+            return
+        }
+
+        val client = LocationServices.getFusedLocationProviderClient(c)
+        val onLocation: (Location?) -> Unit = { loc ->
+            if (loc != null) onPosition(loc.latitude, loc.longitude) else onPosition(lat, lon)
+        }
+        try {
+            client.lastLocation.addOnCompleteListener { last ->
+                val lastLoc = if (last.isSuccessful) last.result else null
+                if (lastLoc != null) {
+                    onLocation(lastLoc)
+                    return@addOnCompleteListener
+                }
+                try {
+                    client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, null)
+                        .addOnCompleteListener { current -> onLocation(if (current.isSuccessful) current.result else null) }
+                } catch (e: SecurityException) {
+                    onLocation(null)
+                }
+            }
+        } catch (e: SecurityException) {
+            onLocation(null)
         }
     }
 

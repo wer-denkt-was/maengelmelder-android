@@ -8,6 +8,17 @@ Releases are published via [JitPack](https://jitpack.io) from the git tags.
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-11
+
+### Fixed
+- Links with a category for an external system (e.g. sags-doch.de) but without
+  a position (`lat`/`lon`) were rejected as "not valid at this location",
+  because the system was looked up at 0/0. The current position of the device
+  is now used for the lookup, as on iOS.
+- If the category of such a link is still not found (e.g. without location
+  permission), the message is created without it and the category is chosen
+  by the user, as on iOS, instead of showing an error.
+
 ## [1.1.3] - 2026-11-13
 
 ### Fixed
@@ -74,7 +85,8 @@ Initial public release.
 - The library builds without a configured Google Maps API key, so it can be
   built on JitPack.
 
-[Unreleased]: https://github.com/wer-denkt-was/maengelmelder-android/compare/v1.1.3...HEAD
+[Unreleased]: https://github.com/wer-denkt-was/maengelmelder-android/compare/v1.1.4...HEAD
+[1.1.4]: https://github.com/wer-denkt-was/maengelmelder-android/compare/v1.1.3...v1.1.4
 [1.1.3]: https://github.com/wer-denkt-was/maengelmelder-android/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/wer-denkt-was/maengelmelder-android/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/wer-denkt-was/maengelmelder-android/compare/v1.1.0...v1.1.1

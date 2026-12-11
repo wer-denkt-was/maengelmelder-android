@@ -247,8 +247,10 @@ class MessageProcessActivity : AppCompatActivity(), TabLayout.OnTabSelectedListe
                 val forceLocParam = (queryHash["force_loc"] as String) == "1"
                 mMessageBuilder.addAdditionalData("force_loc", forceLocParam.toString())
             }
+            // Without a category (not found for a link without position), it is chosen by the user as usual
             if (!mMessageBuilder.hasAdditionalData("force_typeid")
-                && queryHash.containsKey("force_typeid")) {
+                && queryHash.containsKey("force_typeid")
+                && type != null) {
                 val forceTypeid = try { (queryHash["force_typeid"] as String).toLong() } catch (e: Exception) { 0 }
                 val forceType = forceTypeid > 0L
                 mMessageBuilder.addAdditionalData("force_typeid", forceType.toString())
