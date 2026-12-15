@@ -8,6 +8,11 @@ Releases are published via [JitPack](https://jitpack.io) from the git tags.
 
 ## [Unreleased]
 
+### Removed
+- Unused color `mmcolor_arrow_tint_2` and the unused drawable
+  `arrow_right_themed`. Overrides of the color in your app have no effect and
+  can be deleted.
+
 ## [1.1.4] - 2026-12-11
 
 ### Fixed

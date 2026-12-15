@@ -81,7 +81,6 @@
 
     <!-- Arrow colors -->
     <color name="mmcolor_arrow_tint">@color/white</color>
-    <color name="mmcolor_arrow_tint_2">@color/mm_cyan</color>
 
     <!-- Backgrounds -->
     <color name="mmcolor_loadingpanel_bg">@color/gray</color>

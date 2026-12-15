@@ -23,6 +23,7 @@ Color overriding can be done through your main app's `color.xml`
 Some pre-defined color codes:
 * darkblue : `#000080`
 * white : `#ffffff`
+* black : `#000000`
 * gray : `#7e7e7e`
 * lightgray : `#50d3d3d3`
 * mm_cyan : `#357f8c`
@@ -63,6 +64,10 @@ The list of codes:
 | mmcolor_tab_normal_text               | darkblue      | Color of unselected message step indicator on the bottom (text)                           |
 | mmcolor_btn_normal_bg                 | darkblue      | General button background color                                                           |
 | mmcolor_btn_normal_text               | white         | General button text color                                                                 |
+| mmcolor_arrow_tint                    | white         | The color of the left arrow icon in the webview                                           |
+| mmcolor_border                        | black         | The color of the divider lines in the sliding menu and the permission dialog              |
+| mmcolor_fav                           | mm_cyan       | The color of the star icon of favorited messages in the message list                      |
+| mmcolor_checkbox_color                | mm_cyan       | The color of activated controls, e.g. checked checkboxes                                  |
 
 ### Text
 
